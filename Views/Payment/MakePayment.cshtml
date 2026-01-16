@@ -3,64 +3,121 @@
 @{
     ViewData["Title"] = "Make a Payment";
     var today = DateTime.Now;
-    var minDate = today.AddDays(-7).ToString("yyyy-MM-dd"); // ✅ Restrict to last 7 days
-    var maxDate = today.ToString("yyyy-MM-dd"); // ✅ No future dates allowed
+    var minDate = today.AddDays(-7).ToString("yyyy-MM-dd");
+    var maxDate = today.ToString("yyyy-MM-dd");
 }
 
 <h2 class="mb-4">@ViewData["Title"]</h2>
 
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <div class="container">
-    <form method="post" asp-action="SavePayment">
-        <div class="mb-3">
-            <label asp-for="Payment.VendorId" class="form-label">Select Vendor</label>
-            <select asp-for="Payment.VendorId" class="form-select" id="vendor-select" required>
-                <option value="">-- Select Vendor --</option>
-                @foreach (var vendor in Model.Vendors) {
-                    <option value="@vendor.VendorId">@vendor.Name</option>
-                }
-            </select>
-            <span asp-validation-for="Payment.VendorId" class="text-danger"></span>
-        </div>
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" asp-action="SavePayment">
+                <div class="mb-3">
+                    <label asp-for="Payment.VendorId" class="form-label">Select Vendor</label>
+                    <select asp-for="Payment.VendorId" class="form-select searchable-select" id="vendor-select" data-placeholder="-- Select Vendor --" required>
+                        <option value=""></option>
+                        @foreach (var vendor in Model.Vendors) {
+                            <option value="@vendor.VendorId">@vendor.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Payment.VendorId" class="text-danger"></span>
+                </div>
 
-        <div class="mb-3">
-            <label class="form-label">Total Credit</label>
-            <input type="text" id="total-credit" class="form-control" readonly />
-        </div>
+                <div class="mb-3">
+                    <label class="form-label">Total Credit (Amount Owed)</label>
+                    <input type="text" id="total-credit" class="form-control" readonly />
+                </div>
 
-        <div class="mb-3">
-            <label asp-for="Payment.PaymentDate" class="form-label">Payment Date</label>
-            <input asp-for="Payment.PaymentDate" type="date" class="form-control" required min="@minDate" max="@maxDate" />
-            <span asp-validation-for="Payment.PaymentDate" class="text-danger"></span>
-        </div>
+                <div class="mb-3">
+                    <label asp-for="Payment.BankAccountId" class="form-label">Pay From Account</label>
+                    <select asp-for="Payment.BankAccountId" class="form-select searchable-select" id="account-select" data-placeholder="-- Select Account --">
+                        <option value=""></option>
+                        @foreach (var account in Model.BankAccounts) {
+                            <option value="@account.BankAccountId">@account.AccountName (@account.AccountType)</option>
+                        }
+                    </select>
+                    <small class="text-muted">Optional: Select account to deduct from</small>
+                    <span asp-validation-for="Payment.BankAccountId" class="text-danger"></span>
+                </div>
 
-        <div class="mb-3">
-            <label asp-for="Payment.Amount" class="form-label">Payment Amount</label>
-            <input asp-for="Payment.Amount" type="number" class="form-control" min="10" step="0.01" required />
-            <span asp-validation-for="Payment.Amount" class="text-danger"></span>
-        </div>
+                <div class="mb-3">
+                    <label class="form-label">Available Balance</label>
+                    <input type="text" id="available-balance" class="form-control" readonly />
+                </div>
 
-        <button type="submit" class="btn btn-primary">Make Payment</button>
-    </form>
+                <div class="mb-3">
+                    <label asp-for="Payment.PaymentDate" class="form-label">Payment Date</label>
+                    <input asp-for="Payment.PaymentDate" type="date" class="form-control" required min="@minDate" max="@maxDate" />
+                    <span asp-validation-for="Payment.PaymentDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.Amount" class="form-label">Payment Amount</label>
+                    <input asp-for="Payment.Amount" type="number" class="form-control" min="10" step="0.01" required />
+                    <span asp-validation-for="Payment.Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.Reference" class="form-label">Reference (Optional)</label>
+                    <input asp-for="Payment.Reference" class="form-control" placeholder="Cheque/Transaction number" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.Notes" class="form-label">Notes (Optional)</label>
+                    <textarea asp-for="Payment.Notes" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Make Payment</button>
+                <a asp-action="ViewPaymentHistory" class="btn btn-secondary">View History</a>
+            </form>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
     <script>
-        document.getElementById("vendor-select").addEventListener("change", function () {
-            let vendorId = this.value;
-            let totalCreditField = document.getElementById("total-credit");
+        $(document).ready(function() {
+            $('#vendor-select').on('change', function() {
+                let vendorId = $(this).val();
+                let $totalCreditField = $('#total-credit');
 
-            if (vendorId) {
-                fetch(`/Payment/GetVendorCredit?vendorId=${vendorId}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        totalCreditField.value = data.success ? `Rs. ${data.totalCredit}` : "N/A";
-                    });
-            } else {
-                totalCreditField.value = "";
-            }
+                if (vendorId) {
+                    fetch('/Payment/GetVendorCredit?vendorId=' + vendorId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $totalCreditField.val(data.success ? 'Rs. ' + data.totalCredit : 'N/A');
+                        });
+                } else {
+                    $totalCreditField.val('');
+                }
+            });
+
+            $('#account-select').on('change', function() {
+                let accountId = $(this).val();
+                let $balanceField = $('#available-balance');
+
+                if (accountId) {
+                    fetch('/Payment/GetAccountBalance?accountId=' + accountId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $balanceField.val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                        });
+                } else {
+                    $balanceField.val('');
+                }
+            });
+
+            document.getElementById("Payment_PaymentDate").valueAsDate = new Date();
         });
-
-        document.getElementById("Payment_PaymentDate").valueAsDate = new Date();
     </script>
     <partial name="_ValidationScriptsPartial" />
 }

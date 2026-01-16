@@ -1,0 +1,110 @@
+@model phoneCaseReworked.ViewModels.CustomerAdvanceViewModel
+
+@{
+    ViewData["Title"] = "Record Customer Advance";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" asp-action="SaveCustomerAdvance">
+                <div class="mb-3">
+                    <label asp-for="CustomerAdvance.BankAccountId" class="form-label">Deposit To Account</label>
+                    <select asp-for="CustomerAdvance.BankAccountId" class="form-select searchable-select" id="account-select" data-placeholder="-- Select Account --" required>
+                        <option value=""></option>
+                        @foreach (var account in Model.Accounts)
+                        {
+                            <option value="@account.BankAccountId">@account.AccountName (@account.AccountType)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CustomerAdvance.BankAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Current Balance</label>
+                    <input type="text" id="current-balance" class="form-control" readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerAdvance.Amount" class="form-label">Amount</label>
+                    <input asp-for="CustomerAdvance.Amount" type="number" class="form-control" min="1" step="0.01" required />
+                    <span asp-validation-for="CustomerAdvance.Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerAdvance.AdvanceDate" class="form-label">Date</label>
+                    <input asp-for="CustomerAdvance.AdvanceDate" type="date" class="form-control" required />
+                    <span asp-validation-for="CustomerAdvance.AdvanceDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerAdvance.CustomerName" class="form-label">Customer Name (Optional)</label>
+                    <input asp-for="CustomerAdvance.CustomerName" class="form-control" placeholder="Customer who paid directly" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerAdvance.Description" class="form-label">Description (Optional)</label>
+                    <input asp-for="CustomerAdvance.Description" class="form-control" placeholder="Details about the payment" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerAdvance.Reference" class="form-label">Reference (Optional)</label>
+                    <input asp-for="CustomerAdvance.Reference" class="form-control" placeholder="Order number, transaction ID" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Record Customer Advance</button>
+                <a asp-action="History" class="btn btn-secondary">View History</a>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">About Customer Advances</h5>
+                    <p class="text-muted">
+                        Use this form to record payments received directly from customers (not via COD through courier).
+                        These could be advance payments, bank transfers, or cash payments for orders.
+                    </p>
+                    <hr />
+                    <h6>Quick Links</h6>
+                    <div class="d-grid gap-2">
+                        <a asp-action="History" class="btn btn-outline-primary">View Customer Advance History</a>
+                        <a asp-controller="BankAccount" asp-action="Ledger" class="btn btn-outline-secondary">View Account Ledger</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#account-select').on('change', function() {
+                let accountId = $(this).val();
+                let $balanceField = $('#current-balance');
+
+                if (accountId) {
+                    fetch('/CustomerAdvance/GetAccountBalance?accountId=' + accountId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $balanceField.val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                        });
+                } else {
+                    $balanceField.val('');
+                }
+            });
+        });
+    </script>
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -4,7 +4,7 @@ namespace phoneCaseReworked.ViewModels
 {
     public class VendorViewModel
     {
-        public List<Vendor> Vendors { get; set; }
-        public Vendor NewVendor { get; set; }
+        public List<Vendor> Vendors { get; set; } = new();
+        public Vendor NewVendor { get; set; } = new();
     }
 }

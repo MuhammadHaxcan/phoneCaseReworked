@@ -16,8 +16,8 @@
         <div class="row">
             <div class="col-md-9">
                 <label class="form-label">Select Vendor</label>
-                <select name="vendorId" class="form-select" required>
-                    <option value="">-- Select Vendor --</option>
+                <select name="vendorId" class="form-select searchable-select" data-placeholder="-- Select Vendor --" required>
+                    <option value=""></option>
                     @foreach (var vendor in Model.Vendors)
                     {
                         <option value="@vendor.VendorId" selected="@(Model.SelectedVendorId == vendor.VendorId ? "selected" : null)">
@@ -27,8 +27,15 @@
                 </select>
                 <span class="text-danger" asp-validation-for="SelectedVendorId"></span>
             </div>
-            <div class="col-md-3 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">View History</button>
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary">View History</button>
+                @if (Model.SelectedVendor != null && Model.PurchaseHistory.Any())
+                {
+                    <a href="@Url.Action("PurchaseHistoryPdf", new { vendorId = Model.SelectedVendorId })"
+                       class="btn btn-outline-danger" title="Download PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </a>
+                }
             </div>
         </div>
     </form>

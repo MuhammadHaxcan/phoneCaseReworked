@@ -14,8 +14,8 @@
         <div class="row mb-3">
             <div class="col-md-6">
                 <label asp-for="SelectedVendorId" class="form-label">Vendor</label>
-                <select asp-for="SelectedVendorId" class="form-select" required>
-                    <option value="">-- Select Vendor --</option>
+                <select asp-for="SelectedVendorId" class="form-select searchable-select" data-placeholder="-- Select Vendor --" required>
+                    <option value=""></option>
                     @foreach (var vendor in Model.Vendors)
                     {
                         <option value="@vendor.VendorId">@vendor.Name</option>
@@ -38,8 +38,8 @@
                 <div class="row g-3 align-items-end">
                     <div class="col-md-5">
                         <label class="form-label">Product</label>
-                        <select name="Purchase[0].ProductId" class="form-select" required>
-                            <option value="">-- Select Product --</option>
+                        <select name="Purchase[0].ProductId" class="form-select searchable-select product-select" data-placeholder="-- Select Product --" required>
+                            <option value=""></option>
                             @foreach (var product in Model.Products)
                             {
                                 <option value="@product.ProductId">@product.CaseName (@(product.Model?.Name ?? "Unknown") - @(product.CaseManufacturer?.Name ?? "Unknown"))</option>
@@ -73,33 +73,61 @@
 
 @section Scripts {
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const container = document.getElementById('product-container');
-            const addButton = document.getElementById('add-product');
+        $(document).ready(function () {
+            const $container = $('#product-container');
+            const $addButton = $('#add-product');
+
+            // Store the original select HTML for cloning
+            const originalSelectHtml = $('.product-row:first .product-select').html();
 
             function reindexFields() {
-                const rows = container.querySelectorAll('.product-row');
-                rows.forEach((row, i) => {
-                    row.querySelectorAll('input, select').forEach(input => {
-                        const name = input.getAttribute('name');
+                $('.product-row').each(function(i) {
+                    $(this).find('input, select').each(function() {
+                        const name = $(this).attr('name');
                         if (name) {
-                            const newName = name.replace(/\[\d+\]/, `[${i}]`);
-                            input.setAttribute('name', newName);
+                            const newName = name.replace(/\[\d+\]/, '[' + i + ']');
+                            $(this).attr('name', newName);
                         }
                     });
                 });
             }
 
-            addButton.addEventListener('click', () => {
-                const newRow = container.firstElementChild.cloneNode(true);
-                newRow.querySelectorAll('input').forEach(input => input.value = '');
-                container.appendChild(newRow);
+            $addButton.on('click', function() {
+                // Get the first row
+                const $firstRow = $container.find('.product-row:first');
+
+                // Destroy Select2 on the first row temporarily
+                $firstRow.find('.product-select').select2('destroy');
+
+                // Clone the row
+                const $newRow = $firstRow.clone();
+
+                // Reset values in new row
+                $newRow.find('input').val('');
+                $newRow.find('select').val('');
+
+                // Append new row
+                $container.append($newRow);
+
+                // Reinitialize Select2 on all product selects
+                $('.product-select').each(function() {
+                    if (!$(this).hasClass('select2-hidden-accessible')) {
+                        $(this).select2({
+                            theme: 'bootstrap-5',
+                            allowClear: true,
+                            width: '100%',
+                            placeholder: '-- Select Product --'
+                        });
+                    }
+                });
+
+                // Reindex field names
                 reindexFields();
             });
 
-            container.addEventListener('click', (e) => {
-                if (e.target.classList.contains('remove-product') && container.childElementCount > 1) {
-                    e.target.closest('.product-row').remove();
+            $container.on('click', '.remove-product', function() {
+                if ($container.find('.product-row').length > 1) {
+                    $(this).closest('.product-row').remove();
                     reindexFields();
                 }
             });

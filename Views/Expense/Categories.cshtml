@@ -1,0 +1,81 @@
+@model phoneCaseReworked.ViewModels.ExpenseCategoryViewModel
+
+@{
+    ViewData["Title"] = "Expense Categories";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-5">
+            <h4>@(Model.Category.CategoryId > 0 ? "Edit Category" : "Add New Category")</h4>
+            <form method="post" asp-action="SaveCategory">
+                <input type="hidden" asp-for="Category.CategoryId" />
+
+                <div class="mb-3">
+                    <label asp-for="Category.Name" class="form-label">Category Name</label>
+                    <input asp-for="Category.Name" class="form-control" required />
+                    <span asp-validation-for="Category.Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Category.Description" class="form-label">Description (Optional)</label>
+                    <input asp-for="Category.Description" class="form-control" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">@(Model.Category.CategoryId > 0 ? "Save Changes" : "Add Category")</button>
+                @if (Model.Category.CategoryId > 0)
+                {
+                    <a asp-action="Categories" class="btn btn-secondary">Cancel</a>
+                }
+            </form>
+        </div>
+
+        <div class="col-md-7">
+            <h4>Existing Categories</h4>
+            @if (Model.Categories.Any())
+            {
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-bordered">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Name</th>
+                                <th>Description</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <tr>
+                                    <td>@category.Name</td>
+                                    <td>@(category.Description ?? "-")</td>
+                                    <td class="text-end">
+                                        <a asp-action="EditCategory" asp-route-id="@category.CategoryId" class="btn btn-sm btn-warning">Edit</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">No categories found.</div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

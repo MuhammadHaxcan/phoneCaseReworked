@@ -10,8 +10,8 @@
         <div class="row">
             <div class="col-md-6">
                 <label class="form-label">Select Vendor</label>
-                <select name="vendorId" class="form-select" required>
-                    <option value="">-- Select Vendor --</option>
+                <select name="vendorId" class="form-select searchable-select" data-placeholder="-- Select Vendor --" required>
+                    <option value=""></option>
                     @foreach (var vendor in ViewBag.Vendors) {
                         <option value="@vendor.VendorId">@vendor.Name</option>
                     }

@@ -8,8 +8,8 @@
         <div class="row">
             <div class="col-md-6">
                 <label class="form-label">Select Vendor</label>
-                <select name="vendorId" class="form-select" required>
-                    <option value="">-- Select Vendor --</option>
+                <select name="vendorId" class="form-select searchable-select" data-placeholder="-- Select Vendor --" required>
+                    <option value=""></option>
                     @foreach (var vendor in ViewBag.Vendors)
                     {
                         <option value="@vendor.VendorId" selected="@(ViewBag.SelectedVendor != null && ViewBag.SelectedVendor == vendor.VendorId ? "selected" : null)">
@@ -26,8 +26,15 @@
                     <option value="month" selected="@(ViewBag.SelectedFilter == "month" ? "selected" : null)">Last 30 Days</option>
                 </select>
             </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">View Ledger</button>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary">View</button>
+                @if (Model.Any())
+                {
+                    <a href="@Url.Action("VendorLedgerPdf", new { vendorId = ViewBag.SelectedVendor, filter = ViewBag.SelectedFilter })"
+                       class="btn btn-outline-danger" title="Download PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </a>
+                }
             </div>
         </div>
     </form>

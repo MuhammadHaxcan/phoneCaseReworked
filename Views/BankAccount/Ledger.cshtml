@@ -1,0 +1,140 @@
+@model phoneCaseReworked.ViewModels.AccountLedgerViewModel
+
+@{
+    ViewData["Title"] = "Account Ledger";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<div class="container">
+    <form asp-action="Ledger" method="get" class="mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <label class="form-label">Select Account</label>
+                <select name="accountId" class="form-select searchable-select" data-placeholder="-- Select Account --" required>
+                    <option value=""></option>
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <option value="@account.BankAccountId" selected="@(Model.SelectedAccountId == account.BankAccountId ? "selected" : null)">
+                            @account.AccountName (@account.AccountType)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="startDate" class="form-control" value="@Model.StartDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">End Date</label>
+                <input type="date" name="endDate" class="form-control" value="@Model.EndDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary">View</button>
+                @if (Model.Account != null && Model.Transactions.Any())
+                {
+                    <a href="@Url.Action("LedgerPdf", new { accountId = Model.SelectedAccountId, startDate = Model.StartDate?.ToString("yyyy-MM-dd"), endDate = Model.EndDate?.ToString("yyyy-MM-dd") })"
+                       class="btn btn-outline-danger" title="Download PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Account != null)
+    {
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">@Model.Account.AccountName</h5>
+                        <p class="text-muted mb-0">@Model.Account.AccountType Account</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h6>Opening Balance</h6>
+                        <h5 class="text-primary">Rs. @Model.OpeningBalance.ToString("N2")</h5>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h6>Closing Balance</h6>
+                        <h5 class="text-success">Rs. @Model.ClosingBalance.ToString("N2")</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Transactions.Any())
+        {
+            <div style="max-height: 500px; overflow-y: auto; border: 1px solid #ddd; border-radius: 5px;">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead class="table-dark" style="position: sticky; top: 0;">
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Reference</th>
+                            <th class="text-end">Debit (In)</th>
+                            <th class="text-end">Credit (Out)</th>
+                            <th class="text-end">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var transaction in Model.Transactions)
+                        {
+                            <tr>
+                                <td>@transaction.Date.ToString("MM/dd/yyyy")</td>
+                                <td>
+                                    @if (transaction.TransactionType == "Opening")
+                                    {
+                                        <span class="badge bg-secondary">@transaction.TransactionType</span>
+                                    }
+                                    else if (transaction.TransactionType.Contains("In") || transaction.TransactionType == "COD Deposit")
+                                    {
+                                        <span class="badge bg-success">@transaction.TransactionType</span>
+                                    }
+                                    else if (transaction.TransactionType == "Vendor Payment")
+                                    {
+                                        <span class="badge bg-warning text-dark">@transaction.TransactionType</span>
+                                    }
+                                    else if (transaction.TransactionType == "Expense")
+                                    {
+                                        <span class="badge bg-danger">@transaction.TransactionType</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info">@transaction.TransactionType</span>
+                                    }
+                                </td>
+                                <td>@transaction.Description</td>
+                                <td>@transaction.Reference</td>
+                                <td class="text-end @(transaction.Debit > 0 ? "text-success" : "")">
+                                    @(transaction.Debit > 0 ? "Rs. " + transaction.Debit.ToString("N2") : "-")
+                                </td>
+                                <td class="text-end @(transaction.Credit > 0 ? "text-danger" : "")">
+                                    @(transaction.Credit > 0 ? "Rs. " + transaction.Credit.ToString("N2") : "-")
+                                </td>
+                                <td class="text-end"><strong>Rs. @transaction.Balance.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info">No transactions found for this period.</div>
+        }
+    }
+    else if (Model.SelectedAccountId.HasValue)
+    {
+        <div class="alert alert-warning">Account not found.</div>
+    }
+</div>

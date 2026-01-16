@@ -17,8 +17,15 @@
                 <label class="form-label">End Date</label>
                 <input type="date" name="endDate" class="form-control" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
             </div>
-            <div class="col-md-4 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">View Stats</button>
+            <div class="col-md-4 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">View Stats</button>
+                @if (Model.VendorData.Any())
+                {
+                    <a href="@Url.Action("StatsPdf", new { startDate = Model.StartDate.ToString("yyyy-MM-dd"), endDate = Model.EndDate.ToString("yyyy-MM-dd") })"
+                       class="btn btn-outline-danger" title="Download PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </a>
+                }
             </div>
         </div>
     </form>

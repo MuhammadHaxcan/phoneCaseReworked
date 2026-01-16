@@ -1,0 +1,100 @@
+@model phoneCaseReworked.ViewModels.ExpenseAnalyticsViewModel
+
+@{
+    ViewData["Title"] = "Expense Analytics";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<div class="container">
+    <form asp-action="Analytics" method="get" class="mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="startDate" class="form-control" value="@Model.StartDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">End Date</label>
+                <input type="date" name="endDate" class="form-control" value="@Model.EndDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Apply Filter</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Total Expenses</h6>
+                    <h3>Rs. @Model.TotalExpenses.ToString("N2")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h6 class="card-title">This Month</h6>
+                    <h3>Rs. @Model.ThisMonthTotal.ToString("N2")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Top Category</h6>
+                    <h3>@Model.TopCategory</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4>Category Breakdown</h4>
+    @if (Model.CategoryBreakdowns.Any())
+    {
+        <table class="table table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>Category</th>
+                    <th class="text-end">This Month</th>
+                    <th class="text-end">Last Month</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">% of Total</th>
+                    <th style="width: 200px;">Distribution</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var breakdown in Model.CategoryBreakdowns)
+                {
+                    <tr>
+                        <td>@breakdown.CategoryName</td>
+                        <td class="text-end">Rs. @breakdown.ThisMonth.ToString("N2")</td>
+                        <td class="text-end">Rs. @breakdown.LastMonth.ToString("N2")</td>
+                        <td class="text-end">Rs. @breakdown.Total.ToString("N2")</td>
+                        <td class="text-end">@breakdown.Percentage.ToString("N1")%</td>
+                        <td>
+                            <div class="progress">
+                                <div class="progress-bar bg-danger" role="progressbar" style="width: @breakdown.Percentage%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="table-secondary">
+                <tr>
+                    <th>Total</th>
+                    <th class="text-end">Rs. @Model.ThisMonthTotal.ToString("N2")</th>
+                    <th class="text-end">Rs. @Model.LastMonthTotal.ToString("N2")</th>
+                    <th class="text-end">Rs. @Model.TotalExpenses.ToString("N2")</th>
+                    <th class="text-end">100%</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    }
+    else
+    {
+        <div class="alert alert-info">No expense data available for the selected period.</div>
+    }
+</div>

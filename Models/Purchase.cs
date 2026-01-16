@@ -10,12 +10,12 @@ namespace phoneCaseReworked.Models {
         //[Required(ErrorMessage = "Vendor ID is required.")]
         [ForeignKey("Vendor")]
         public int VendorId { get; set; }
-        public Vendor Vendor { get; set; }  // Navigation Property
+        public Vendor? Vendor { get; set; }  // Navigation Property
 
         //[Required(ErrorMessage = "Product ID is required.")]
         [ForeignKey("Product")]
         public int ProductId { get; set; }
-        public Product Product { get; set; }  // Navigation Property
+        public Product? Product { get; set; }  // Navigation Property
 
         //[Required(ErrorMessage = "Quantity is required.")]
         [Range(1, 100, ErrorMessage = "Quantity must be at least 1 and at most 100.")]

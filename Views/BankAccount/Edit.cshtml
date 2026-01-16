@@ -1,0 +1,64 @@
+@model phoneCaseReworked.ViewModels.BankAccountViewModel
+
+@{
+    ViewData["Title"] = "Edit Account";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" asp-action="Edit">
+                <input type="hidden" asp-for="Account.BankAccountId" />
+                <input type="hidden" asp-for="Account.CurrentBalance" />
+
+                <div class="mb-3">
+                    <label asp-for="Account.AccountName" class="form-label">Account Name</label>
+                    <input asp-for="Account.AccountName" class="form-control" required />
+                    <span asp-validation-for="Account.AccountName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Account.AccountType" class="form-label">Account Type</label>
+                    <select asp-for="Account.AccountType" class="form-select" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="Bank">Bank</option>
+                        <option value="Mobile">Mobile Wallet</option>
+                        <option value="Cash">Cash</option>
+                    </select>
+                    <span asp-validation-for="Account.AccountType" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Account.OpeningBalance" class="form-label">Opening Balance</label>
+                    <input asp-for="Account.OpeningBalance" type="number" class="form-control" min="0" step="0.01" required />
+                    <span asp-validation-for="Account.OpeningBalance" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Account.OpeningDate" class="form-label">Opening Date</label>
+                    <input asp-for="Account.OpeningDate" type="date" class="form-control" required />
+                    <span asp-validation-for="Account.OpeningDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Current Balance</label>
+                    <input type="text" class="form-control" value="Rs. @Model.Account.CurrentBalance.ToString("N2")" readonly />
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input asp-for="Account.IsActive" class="form-check-input" type="checkbox" />
+                    <label asp-for="Account.IsActive" class="form-check-label">Active</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,134 @@
+@model phoneCaseReworked.ViewModels.AccountTransferViewModel
+
+@{
+    ViewData["Title"] = "Transfer Funds";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <h4>New Transfer</h4>
+            <form method="post" asp-action="Transfer">
+                <div class="mb-3">
+                    <label asp-for="Transfer.FromAccountId" class="form-label">From Account</label>
+                    <select asp-for="Transfer.FromAccountId" class="form-select searchable-select" id="from-account" data-placeholder="-- Select Source Account --" required>
+                        <option value=""></option>
+                        @foreach (var account in Model.Accounts)
+                        {
+                            <option value="@account.BankAccountId">@account.AccountName (Rs. @account.CurrentBalance.ToString("N2"))</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Transfer.FromAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Available Balance</label>
+                    <input type="text" id="available-balance" class="form-control" readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Transfer.ToAccountId" class="form-label">To Account</label>
+                    <select asp-for="Transfer.ToAccountId" class="form-select searchable-select" id="to-account" data-placeholder="-- Select Destination Account --" required>
+                        <option value=""></option>
+                        @foreach (var account in Model.Accounts)
+                        {
+                            <option value="@account.BankAccountId">@account.AccountName</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Transfer.ToAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Transfer.Amount" class="form-label">Amount</label>
+                    <input asp-for="Transfer.Amount" type="number" class="form-control" min="1" step="0.01" required />
+                    <span asp-validation-for="Transfer.Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Transfer.TransferDate" class="form-label">Transfer Date</label>
+                    <input asp-for="Transfer.TransferDate" type="date" class="form-control" required />
+                    <span asp-validation-for="Transfer.TransferDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Transfer.Reference" class="form-label">Reference (Optional)</label>
+                    <input asp-for="Transfer.Reference" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Transfer.Notes" class="form-label">Notes (Optional)</label>
+                    <textarea asp-for="Transfer.Notes" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Transfer</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <h4>Recent Transfers</h4>
+            @if (Model.RecentTransfers.Any())
+            {
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var transfer in Model.RecentTransfers)
+                            {
+                                <tr>
+                                    <td>@transfer.TransferDate.ToString("MM/dd/yyyy")</td>
+                                    <td>@transfer.FromAccount?.AccountName</td>
+                                    <td>@transfer.ToAccount?.AccountName</td>
+                                    <td class="text-end">Rs. @transfer.Amount.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">No recent transfers.</div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#from-account').on('change', function() {
+                let accountId = $(this).val();
+                let $balanceField = $('#available-balance');
+
+                if (accountId) {
+                    fetch('/BankAccount/GetAccountBalance?accountId=' + accountId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $balanceField.val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                        });
+                } else {
+                    $balanceField.val('');
+                }
+            });
+        });
+    </script>
+    <partial name="_ValidationScriptsPartial" />
+}

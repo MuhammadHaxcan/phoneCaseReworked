@@ -37,8 +37,8 @@
 
                 <div class="mb-3">
                     <label asp-for="Product.ModelId" class="form-label">Select Phone Model</label>
-                    <select asp-for="Product.ModelId" class="form-select" required>
-                        <option value="">-- Select Model --</option>
+                    <select asp-for="Product.ModelId" class="form-select searchable-select" data-placeholder="-- Select Model --" required>
+                        <option value=""></option>
                         @foreach (var phoneModel in Model.PhoneModels)
                         {
                             <option value="@phoneModel.ModelId">@phoneModel.Name</option>
@@ -48,8 +48,8 @@
 
                 <div class="mb-3">
                     <label asp-for="Product.CaseManufacturerId" class="form-label">Select Case Manufacturer</label>
-                    <select asp-for="Product.CaseManufacturerId" class="form-select" required>
-                        <option value="">-- Select Manufacturer --</option>
+                    <select asp-for="Product.CaseManufacturerId" class="form-select searchable-select" data-placeholder="-- Select Manufacturer --" required>
+                        <option value=""></option>
                         @foreach (var manufacturer in Model.CaseManufacturers)
                         {
                             <option value="@manufacturer.CaseManufacturerId">@manufacturer.Name</option>

@@ -42,8 +42,8 @@
             <div class="row">
                 <div class="col-md-5 mb-2">
                     <label class="form-label">Product</label>
-                    <select asp-for="Purchase[0].ProductId" class="form-select" required>
-                        <option value="">-- Select Product --</option>
+                    <select asp-for="Purchase[0].ProductId" class="form-select searchable-select" data-placeholder="-- Select Product --" required>
+                        <option value=""></option>
                         @foreach (var product in Model.Products)
                         {
                             <option value="@product.ProductId" selected="@(Model.Purchase[0].ProductId == product.ProductId ? "selected" : null)">

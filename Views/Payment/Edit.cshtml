@@ -1,0 +1,133 @@
+@model phoneCaseReworked.ViewModels.PaymentViewModel
+
+@{
+    ViewData["Title"] = "Edit Payment";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" asp-action="Edit">
+                <input type="hidden" asp-for="Payment.PaymentId" />
+                <input type="hidden" asp-for="Payment.CreatedAt" />
+
+                <div class="mb-3">
+                    <label asp-for="Payment.VendorId" class="form-label">Select Vendor</label>
+                    <select asp-for="Payment.VendorId" class="form-select searchable-select" id="vendor-select" data-placeholder="-- Select Vendor --" required>
+                        <option value=""></option>
+                        @foreach (var vendor in Model.Vendors) {
+                            <option value="@vendor.VendorId" selected="@(Model.Payment.VendorId == vendor.VendorId ? "selected" : null)">@vendor.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Payment.VendorId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Total Credit (Amount Owed)</label>
+                    <input type="text" id="total-credit" class="form-control" readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.BankAccountId" class="form-label">Pay From Account</label>
+                    <select asp-for="Payment.BankAccountId" class="form-select searchable-select" id="account-select" data-placeholder="-- Select Account --">
+                        <option value=""></option>
+                        @foreach (var account in Model.BankAccounts) {
+                            <option value="@account.BankAccountId" selected="@(Model.Payment.BankAccountId == account.BankAccountId ? "selected" : null)">@account.AccountName (@account.AccountType)</option>
+                        }
+                    </select>
+                    <small class="text-muted">Optional: Select account to deduct from</small>
+                    <span asp-validation-for="Payment.BankAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Available Balance</label>
+                    <input type="text" id="available-balance" class="form-control" readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.PaymentDate" class="form-label">Payment Date</label>
+                    <input asp-for="Payment.PaymentDate" type="date" class="form-control" required />
+                    <span asp-validation-for="Payment.PaymentDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.Amount" class="form-label">Payment Amount</label>
+                    <input asp-for="Payment.Amount" type="number" class="form-control" min="10" step="0.01" required />
+                    <span asp-validation-for="Payment.Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.Reference" class="form-label">Reference (Optional)</label>
+                    <input asp-for="Payment.Reference" class="form-control" placeholder="Cheque/Transaction number" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Payment.Notes" class="form-label">Notes (Optional)</label>
+                    <textarea asp-for="Payment.Notes" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a asp-action="ViewPaymentHistory" asp-route-vendorId="@Model.Payment.VendorId" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Load initial values
+            let initialVendorId = $('#vendor-select').val();
+            let initialAccountId = $('#account-select').val();
+
+            if (initialVendorId) {
+                fetch('/Payment/GetVendorCredit?vendorId=' + initialVendorId)
+                    .then(response => response.json())
+                    .then(data => {
+                        $('#total-credit').val(data.success ? 'Rs. ' + data.totalCredit : 'N/A');
+                    });
+            }
+
+            if (initialAccountId) {
+                fetch('/Payment/GetAccountBalance?accountId=' + initialAccountId)
+                    .then(response => response.json())
+                    .then(data => {
+                        $('#available-balance').val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                    });
+            }
+
+            $('#vendor-select').on('change', function() {
+                let vendorId = $(this).val();
+                let $totalCreditField = $('#total-credit');
+
+                if (vendorId) {
+                    fetch('/Payment/GetVendorCredit?vendorId=' + vendorId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $totalCreditField.val(data.success ? 'Rs. ' + data.totalCredit : 'N/A');
+                        });
+                } else {
+                    $totalCreditField.val('');
+                }
+            });
+
+            $('#account-select').on('change', function() {
+                let accountId = $(this).val();
+                let $balanceField = $('#available-balance');
+
+                if (accountId) {
+                    fetch('/Payment/GetAccountBalance?accountId=' + accountId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $balanceField.val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                        });
+                } else {
+                    $balanceField.val('');
+                }
+            });
+        });
+    </script>
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,105 @@
+@model phoneCaseReworked.ViewModels.CashPurchaseViewModel
+
+@{
+    ViewData["Title"] = "Record Cash Purchase";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" asp-action="SaveCashPurchase">
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.BankAccountId" class="form-label">Pay From Account</label>
+                    <select asp-for="CashPurchase.BankAccountId" class="form-select searchable-select" id="account-select" data-placeholder="-- Select Account --" required>
+                        <option value=""></option>
+                        @foreach (var account in Model.Accounts)
+                        {
+                            <option value="@account.BankAccountId">@account.AccountName (@account.AccountType)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CashPurchase.BankAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Available Balance</label>
+                    <input type="text" id="available-balance" class="form-control" readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.Amount" class="form-label">Amount</label>
+                    <input asp-for="CashPurchase.Amount" type="number" class="form-control" min="1" step="0.01" required />
+                    <span asp-validation-for="CashPurchase.Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.PurchaseDate" class="form-label">Date</label>
+                    <input asp-for="CashPurchase.PurchaseDate" type="date" class="form-control" required />
+                    <span asp-validation-for="CashPurchase.PurchaseDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.Description" class="form-label">Description (Optional)</label>
+                    <input asp-for="CashPurchase.Description" class="form-control" placeholder="What was purchased?" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.Reference" class="form-label">Reference (Optional)</label>
+                    <input asp-for="CashPurchase.Reference" class="form-control" placeholder="Receipt/Invoice number" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Record Cash Purchase</button>
+                <a asp-action="History" class="btn btn-secondary">View History</a>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">About Cash Purchases</h5>
+                    <p class="text-muted">
+                        Use this form to record cash purchases that are not linked to any vendor.
+                        These purchases will appear in your account ledger but will not affect vendor statements.
+                    </p>
+                    <hr />
+                    <h6>Quick Links</h6>
+                    <div class="d-grid gap-2">
+                        <a asp-action="History" class="btn btn-outline-primary">View Cash Purchase History</a>
+                        <a asp-controller="BankAccount" asp-action="Ledger" class="btn btn-outline-secondary">View Account Ledger</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#account-select').on('change', function() {
+                let accountId = $(this).val();
+                let $balanceField = $('#available-balance');
+
+                if (accountId) {
+                    fetch('/CashPurchase/GetAccountBalance?accountId=' + accountId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $balanceField.val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                        });
+                } else {
+                    $balanceField.val('');
+                }
+            });
+        });
+    </script>
+    <partial name="_ValidationScriptsPartial" />
+}

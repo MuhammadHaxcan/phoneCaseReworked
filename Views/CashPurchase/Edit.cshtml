@@ -1,0 +1,61 @@
+@model phoneCaseReworked.ViewModels.CashPurchaseViewModel
+
+@{
+    ViewData["Title"] = "Edit Cash Purchase";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" asp-action="Edit">
+                <input type="hidden" asp-for="CashPurchase.CashPurchaseId" />
+                <input type="hidden" asp-for="CashPurchase.CreatedAt" />
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.BankAccountId" class="form-label">Pay From Account</label>
+                    <select asp-for="CashPurchase.BankAccountId" class="form-select searchable-select" data-placeholder="-- Select Account --" required>
+                        <option value=""></option>
+                        @foreach (var account in Model.Accounts)
+                        {
+                            <option value="@account.BankAccountId" selected="@(Model.CashPurchase.BankAccountId == account.BankAccountId ? "selected" : null)">
+                                @account.AccountName (@account.AccountType)
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="CashPurchase.BankAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.Amount" class="form-label">Amount</label>
+                    <input asp-for="CashPurchase.Amount" type="number" class="form-control" min="1" step="0.01" required />
+                    <span asp-validation-for="CashPurchase.Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.PurchaseDate" class="form-label">Date</label>
+                    <input asp-for="CashPurchase.PurchaseDate" type="date" class="form-control" required />
+                    <span asp-validation-for="CashPurchase.PurchaseDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.Description" class="form-label">Description (Optional)</label>
+                    <input asp-for="CashPurchase.Description" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashPurchase.Reference" class="form-label">Reference (Optional)</label>
+                    <input asp-for="CashPurchase.Reference" class="form-control" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a asp-action="History" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

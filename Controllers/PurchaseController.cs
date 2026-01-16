@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using phoneCaseReworked.Models;
 using phoneCaseReworked.Repositories;
+using phoneCaseReworked.Services;
 using phoneCaseReworked.ViewModels;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,15 +17,18 @@ namespace phoneCaseReworked.Controllers
         private readonly IProductMetaRepository _productMetaRepository;
         private readonly IPurchaseRepository _purchaseRepository;
         private readonly IPaymentRepository _paymentRepository;
+        private readonly IPdfService _pdfService;
 
         public PurchaseController(
             IVendorRepository vendorRepository, IProductMetaRepository productMetaRepository,
-            IPurchaseRepository purchaseRepository, IPaymentRepository paymentRepository)
+            IPurchaseRepository purchaseRepository, IPaymentRepository paymentRepository,
+            IPdfService pdfService)
         {
             _vendorRepository = vendorRepository;
             _productMetaRepository = productMetaRepository;
             _purchaseRepository = purchaseRepository;
             _paymentRepository = paymentRepository;
+            _pdfService = pdfService;
         }
 
         public async Task<IActionResult> RecordPurchase()
@@ -198,6 +202,25 @@ namespace phoneCaseReworked.Controllers
             }
             await _purchaseRepository.DeletePurchaseAsync(purchase);
             return RedirectToAction("ViewPurchaseHistory", new { vendorId = purchase.VendorId });
+        }
+
+        public async Task<IActionResult> PurchaseHistoryPdf(int? vendorId)
+        {
+            var viewModel = new VendorPurchaseHistoryViewModel
+            {
+                Vendors = await _vendorRepository.GetAllVendorsAsync(),
+                SelectedVendor = vendorId.HasValue
+                    ? await _vendorRepository.GetVendorByIdAsync(vendorId.Value)
+                    : null,
+                SelectedVendorId = vendorId ?? 0,
+                PurchaseHistory = vendorId.HasValue
+                    ? await _purchaseRepository.GetPurchaseHistoryByVendorAsync(vendorId)
+                    : new()
+            };
+
+            var fileName = $"PurchaseHistory_{viewModel.SelectedVendor?.Name ?? "Report"}_{DateTime.Now:yyyyMMdd}.pdf";
+            var pdfBytes = _pdfService.GeneratePurchaseHistoryPdf(viewModel);
+            return File(pdfBytes, "application/pdf", fileName);
         }
     }
 }

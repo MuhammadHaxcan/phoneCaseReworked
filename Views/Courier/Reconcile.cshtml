@@ -1,0 +1,152 @@
+@model phoneCaseReworked.ViewModels.CourierReconciliationViewModel
+
+@{
+    ViewData["Title"] = "Record COD Payment";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">COD Payment Received from Courier</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-action="Reconcile">
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.CourierCompanyId" class="form-label">Courier Company</label>
+                            <select asp-for="Reconciliation.CourierCompanyId" class="form-select searchable-select" data-placeholder="-- Select Courier --" required>
+                                <option value=""></option>
+                                @foreach (var courier in Model.Couriers)
+                                {
+                                    <option value="@courier.CourierCompanyId">@courier.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Reconciliation.CourierCompanyId" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.TotalCODAmount" class="form-label">Total COD Amount Collected</label>
+                            <input asp-for="Reconciliation.TotalCODAmount" type="number" class="form-control" id="cod-amount" min="0" step="0.01" required />
+                            <small class="text-muted">Total amount courier collected from your customers</small>
+                            <span asp-validation-for="Reconciliation.TotalCODAmount" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.CourierCharges" class="form-label">Courier Charges/Commission</label>
+                            <input asp-for="Reconciliation.CourierCharges" type="number" class="form-control" id="charges" min="0" step="0.01" value="0" required />
+                            <small class="text-muted">Amount deducted by courier as commission</small>
+                            <span asp-validation-for="Reconciliation.CourierCharges" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Net Amount (You Receive)</label>
+                            <input type="text" id="net-amount" class="form-control bg-success text-white" readonly />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.BankAccountId" class="form-label">Deposit Into Account</label>
+                            <select asp-for="Reconciliation.BankAccountId" class="form-select searchable-select" id="account-select" data-placeholder="-- Select Account --" required>
+                                <option value=""></option>
+                                @foreach (var account in Model.Accounts)
+                                {
+                                    <option value="@account.BankAccountId">@account.AccountName (@account.AccountType)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Reconciliation.BankAccountId" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Current Account Balance</label>
+                            <input type="text" id="account-balance" class="form-control" readonly />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.ReconciliationDate" class="form-label">Date</label>
+                            <input asp-for="Reconciliation.ReconciliationDate" type="date" class="form-control" required />
+                            <span asp-validation-for="Reconciliation.ReconciliationDate" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.Reference" class="form-label">Reference (Optional)</label>
+                            <input asp-for="Reconciliation.Reference" class="form-control" placeholder="Courier payment slip number" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reconciliation.Notes" class="form-label">Notes (Optional)</label>
+                            <textarea asp-for="Reconciliation.Notes" class="form-control" rows="2"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Record COD Payment</button>
+                        <a asp-action="History" class="btn btn-secondary">View History</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">How COD Reconciliation Works</h5>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li><strong>Courier collects COD</strong> - When customers pay on delivery, the courier collects the money</li>
+                        <li><strong>Courier pays you</strong> - After some time, the courier pays you the collected amount</li>
+                        <li><strong>Courier deducts commission</strong> - Courier keeps their service fee from the total</li>
+                        <li><strong>You receive net amount</strong> - You get the total COD minus courier charges</li>
+                    </ol>
+                    <hr />
+                    <p class="mb-0"><strong>Example:</strong></p>
+                    <ul class="mb-0">
+                        <li>Total COD Collected: Rs. 50,000</li>
+                        <li>Courier Charges: Rs. 2,500</li>
+                        <li>Net Amount You Receive: Rs. 47,500</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            function calculateNet() {
+                let cod = parseFloat($('#cod-amount').val()) || 0;
+                let charges = parseFloat($('#charges').val()) || 0;
+                let net = cod - charges;
+                $('#net-amount').val('Rs. ' + net.toFixed(2));
+            }
+
+            $('#cod-amount, #charges').on('input', calculateNet);
+            calculateNet();
+
+            $('#account-select').on('change', function() {
+                let accountId = $(this).val();
+                let $balanceField = $('#account-balance');
+
+                if (accountId) {
+                    fetch('/Courier/GetAccountBalance?accountId=' + accountId)
+                        .then(response => response.json())
+                        .then(data => {
+                            $balanceField.val(data.success ? 'Rs. ' + parseFloat(data.balance).toFixed(2) : 'N/A');
+                        });
+                } else {
+                    $balanceField.val('');
+                }
+            });
+        });
+    </script>
+    <partial name="_ValidationScriptsPartial" />
+}

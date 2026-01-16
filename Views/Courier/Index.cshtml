@@ -1,0 +1,97 @@
+@model phoneCaseReworked.ViewModels.CourierViewModel
+
+@{
+    ViewData["Title"] = "Courier Companies";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-5">
+            <h4>@(Model.Courier.CourierCompanyId > 0 ? "Edit Courier" : "Add New Courier")</h4>
+            <form method="post" asp-action="SaveCourier">
+                <input type="hidden" asp-for="Courier.CourierCompanyId" />
+
+                <div class="mb-3">
+                    <label asp-for="Courier.Name" class="form-label">Company Name</label>
+                    <input asp-for="Courier.Name" class="form-control" required />
+                    <span asp-validation-for="Courier.Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Courier.ContactInfo" class="form-label">Contact Info (Optional)</label>
+                    <input asp-for="Courier.ContactInfo" class="form-control" placeholder="Phone number" />
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input asp-for="Courier.IsActive" class="form-check-input" type="checkbox" />
+                    <label asp-for="Courier.IsActive" class="form-check-label">Active</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary">@(Model.Courier.CourierCompanyId > 0 ? "Save Changes" : "Add Courier")</button>
+                @if (Model.Courier.CourierCompanyId > 0)
+                {
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                }
+            </form>
+        </div>
+
+        <div class="col-md-7">
+            <h4>Courier Companies</h4>
+            @if (Model.Couriers.Any())
+            {
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-bordered">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Name</th>
+                                <th>Contact</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var courier in Model.Couriers)
+                            {
+                                <tr class="@(!courier.IsActive ? "table-secondary" : "")">
+                                    <td>@courier.Name</td>
+                                    <td>@(courier.ContactInfo ?? "-")</td>
+                                    <td>
+                                        @if (courier.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-action="Edit" asp-route-id="@courier.CourierCompanyId" class="btn btn-sm btn-warning">Edit</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">No courier companies found.</div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,66 @@
+@model phoneCaseReworked.ViewModels.BankAccountViewModel
+
+@{
+    ViewData["Title"] = "Bank Accounts";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Total Balance</h5>
+                    <h3>Rs. @Model.TotalBalance.ToString("N2")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8 d-flex align-items-center justify-content-end">
+            <a asp-action="Create" class="btn btn-success me-2">Add New Account</a>
+            <a asp-action="Transfer" class="btn btn-warning me-2">Transfer Funds</a>
+            <a asp-action="Ledger" class="btn btn-info">View Ledger</a>
+        </div>
+    </div>
+
+    <div class="row">
+        @foreach (var accountType in Model.Accounts.GroupBy(a => a.AccountType))
+        {
+            <div class="col-12 mb-4">
+                <h5>@accountType.Key Accounts</h5>
+                <div class="row">
+                    @foreach (var account in accountType)
+                    {
+                        <div class="col-md-4 mb-3">
+                            <div class="card @(account.IsActive ? "" : "bg-light")">
+                                <div class="card-body">
+                                    <h5 class="card-title">@account.AccountName</h5>
+                                    <h4 class="text-primary">Rs. @account.CurrentBalance.ToString("N2")</h4>
+                                    <p class="text-muted mb-0">
+                                        <small>Opening: Rs. @account.OpeningBalance.ToString("N2") on @account.OpeningDate.ToString("MM/dd/yyyy")</small>
+                                    </p>
+                                    @if (!account.IsActive)
+                                    {
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    }
+                                    <div class="mt-2">
+                                        <a asp-action="Edit" asp-route-id="@account.BankAccountId" class="btn btn-sm btn-warning">Edit</a>
+                                        <a asp-action="Ledger" asp-route-accountId="@account.BankAccountId" class="btn btn-sm btn-info">Ledger</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
